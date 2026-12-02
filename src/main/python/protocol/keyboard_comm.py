@@ -196,6 +196,7 @@ class Keyboard(ProtocolMacro, ProtocolDynamic, ProtocolTapDance, ProtocolCombo, 
                         else:
                             self.amk_rgb_matrix["animation_file"] = False
 
+                        self.amk_rgb_matrix["leds"] = {}
                         self.reload_amk_rgb_matrix()
                         self.reload_amk_rgb_params(RGB_TYPE_MATRIX)
 
