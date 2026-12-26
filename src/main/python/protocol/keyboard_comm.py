@@ -206,6 +206,7 @@ class Keyboard(ProtocolMacro, ProtocolDynamic, ProtocolTapDance, ProtocolCombo, 
                         self.amk_rgb_strip["count"] = feature["rgb_strip"]["count"]
                         self.amk_rgb_strip["strips"] = feature["rgb_strip"]["strips"]
                         self.amk_rgb_strip["effects"] = feature["rgb_strip"]["effects"]
+                        self.amk_rgb_strip["post_process"] = feature["rgb_strip"].get("post_process", [])
                         self.amk_rgb_strip["layout"] = []
                         serial = KleSerial()
                         leds = serial.deserialize(feature["rgb_strip"]["layout"])

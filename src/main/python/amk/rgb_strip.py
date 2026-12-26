@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-from PyQt5.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QSlider, QPushButton, QCheckBox, QColorDialog, QListWidget
+from PyQt5.QtWidgets import QVBoxLayout, QHBoxLayout, QLabel, QSlider, QPushButton, QCheckBox, QColorDialog, QListWidget, QComboBox
 from PyQt5.QtCore import Qt, QTimer
 
 from PyQt5.QtGui import QPainter, QColor, QPainterPath, QTransform, QBrush, QPolygonF, QPalette
@@ -11,7 +11,7 @@ from editor.basic_editor import BasicEditor
 from amk.widget import ClickableWidget, AmkWidget
 from util import tr
 from vial_device import VialKeyboard
-from amk.protocol import RGB_PARAM_COLOR, RGB_PARAM_SPEED, RGB_PARAM_SYNC, RGB_PARAM_BRIGHT, RGB_PARAM_USE_CUSTOM_COLOR, RGB_TYPE_STRIP, RgbColor
+from amk.protocol import RGB_PARAM_COLOR, RGB_PARAM_SPEED, RGB_PARAM_SYNC, RGB_PARAM_BRIGHT, RGB_PARAM_USE_CUSTOM_COLOR, RGB_PARAM_POST_PROCESS, RGB_TYPE_STRIP, RgbColor
 
 def rgb_display(widget, is_custom, color, led = None, strip=-1, index=-1):
     mask_text =""
@@ -163,6 +163,13 @@ class RgbStrip(BasicEditor):
         self.use_custom_cbx = QCheckBox(tr("RGB Strip", "Use Custom Color/使用自定义颜色"))
         self.use_custom_cbx.stateChanged.connect(self.on_use_custom_check)
         layout.addWidget(self.use_custom_cbx)
+        lyt = QHBoxLayout()
+        self.post_process_lbl = QLabel(tr("RGB Strip", "Post Process/后处理"))
+        lyt.addWidget(self.post_process_lbl)
+        self.post_process_cbx = QComboBox()
+        self.post_process_cbx.currentIndexChanged.connect(self.on_post_process_changed)
+        lyt.addWidget(self.post_process_cbx)
+        layout.addLayout(lyt)
         layout.addStretch(3)
         h_layout.addLayout(layout)
         h_layout.addStretch(1)
@@ -220,6 +227,24 @@ class RgbStrip(BasicEditor):
             self.bright_sld.hide()
             self.bright_lbl.hide()
 
+    def reset_post_process_widgets(self):
+        labels = self.keyboard.amk_rgb_strip.get("post_process", [])
+        self.post_process_cbx.blockSignals(True)
+        self.post_process_cbx.clear()
+        for label in labels:
+            self.post_process_cbx.addItem(label)
+        visible = len(labels) > 0
+        self.post_process_lbl.setVisible(visible)
+        self.post_process_cbx.setVisible(visible)
+        self.post_process_cbx.setEnabled(visible and self.strip != -1)
+        if visible and self.strip != -1:
+            strip = self.keyboard.amk_rgb_strip["strips"][self.strip]
+            mode = strip.get("post_process", 0)
+            if mode < 0 or mode >= self.post_process_cbx.count():
+                mode = 0
+            self.post_process_cbx.setCurrentIndex(mode)
+        self.post_process_cbx.blockSignals(False)
+
     def reset_keyboard_widget(self):
         if self.valid():
             self.strip_lst.clear()
@@ -239,6 +264,7 @@ class RgbStrip(BasicEditor):
             self.reset_sync_widgets()
             self.reset_bright_widgets()
             self.reset_use_custom_widgets()
+            self.reset_post_process_widgets()
             self.keyboardWidget.update()
             self.keyboardWidget.updateGeometry()
 
@@ -442,6 +468,13 @@ class RgbStrip(BasicEditor):
 
         self.keyboardWidget.update()
 
+    def on_post_process_changed(self, index):
+        if self.strip == -1 or index < 0:
+            return
+
+        self.keyboard.apply_rgb_param(RGB_TYPE_STRIP, RGB_PARAM_POST_PROCESS, index, self.strip)
+        self.keyboardWidget.update()
+
     def get_led_index(self, strip, offset):
         if strip >= len(self.keyboard.amk_rgb_strip["strips"]):
             return None
@@ -496,6 +529,7 @@ class RgbStrip(BasicEditor):
 
         self.reset_sync_widgets()
         self.reset_use_custom_widgets()
+        self.reset_post_process_widgets()
 
     def on_mode_changed(self):
         cur = self.mode_lst.currentRow()
